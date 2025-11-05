@@ -1,7 +1,7 @@
 import logging
 import os
 import sys
-import datetime
+from datetime import datetime
 
 # 处理PyInstaller打包后的路径
 if getattr(sys, 'frozen', False):
@@ -17,13 +17,8 @@ class Logger:
         self.logger = logging.getLogger(name)
         self.logger.setLevel(level)  # 设置全局日志级别
         
-        # 对于打包后的应用，日志应该保存在用户目录
-        if getattr(sys, 'frozen', False):
-            # Windows应用标准做法：将日志保存在用户目录的AppData文件夹
-            log_dir = os.path.join(os.path.expanduser('~'), '.mini_ftp_lan', 'logs')
-        else:
-            # 开发环境：保存在项目目录下
-            log_dir = os.path.join(BASE_DIR, 'data', 'logs')
+        # 日志文件保存在当前工作目录下的data/logs文件夹
+        log_dir = os.path.join(os.getcwd(), 'data', 'logs')
         
         os.makedirs(log_dir, exist_ok=True)
         

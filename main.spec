@@ -1,14 +1,10 @@
 # -*- mode: python ; coding: utf-8 -*-
-import os
-import sys
 
-# 使用当前工作目录作为基础路径
-pathex = ['.', './src']
+block_cipher = None
 
-# 简化资源文件路径配置
 a = Analysis(
     ['main.py'],
-    pathex=pathex,
+    pathex=['.'],
     binaries=[],
     datas=[
         ('config.ini', '.'),
@@ -16,20 +12,20 @@ a = Analysis(
         ('data/images/default_background.png', 'data/images'),
         ('data/logs', 'data/logs')
     ],
-    hiddenimports=['PyQt5.QtWidgets', 'PyQt5.QtCore', 'PyQt5.QtGui', 'socket', 'json', 'os', 'threading', 'time'],
+    hiddenimports=['PyQt5.QtWidgets', 'PyQt5.QtCore', 'PyQt5.QtGui', 'socket', 'json', 'os', 'threading', 'time', 'concurrent.futures', 'ipaddress', 'configparser'],
     hookspath=[],
     hooksconfig={},
     runtime_hooks=[],
     excludes=[],
     noarchive=False,
-    optimize=0,
 )
-pyz = PYZ(a.pure)
+pyz = PYZ(a.pure, a.zipped_data, cipher=block_cipher)
 
 exe = EXE(
     pyz,
     a.scripts,
     a.binaries,
+    a.zipfiles,
     a.datas,
     [],
     name='mini_ftp_lan',
@@ -37,8 +33,6 @@ exe = EXE(
     bootloader_ignore_signals=False,
     strip=False,
     upx=False,
-    upx_exclude=[],
-    runtime_tmpdir=None,
     console=True,
     disable_windowed_traceback=False,
     argv_emulation=False,

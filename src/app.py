@@ -19,9 +19,9 @@ else:
 # 添加导入路径
 sys.path.append(os.path.join(BASE_DIR, 'src'))
 
-from ftp_server import FtpServer
-from ftp_client import FtpClient
-from logger import logger
+from src.ftp_server import FtpServer
+from src.ftp_client import FtpClient
+from src.logger import logger
 
 class FtpScanThread(QThread):
     # 定义信号
@@ -146,6 +146,16 @@ class MiniFtpApp(QMainWindow):
         
     def get_resource_path(self, relative_path):
         """获取资源文件的绝对路径，支持开发和打包环境"""
+        # 对于配置文件，始终使用当前工作目录
+        if relative_path == 'config.ini':
+            return os.path.join(os.getcwd(), 'config.ini')
+            
+        # 首先检查当前工作目录中是否存在该文件
+        current_dir_path = os.path.join(os.getcwd(), relative_path)
+        if os.path.exists(current_dir_path):
+            return current_dir_path
+            
+        # 如果当前目录不存在，则使用原始路径逻辑
         if getattr(sys, 'frozen', False):
             # 打包后的环境，使用MEIPASS
             return os.path.join(BASE_DIR, relative_path)
@@ -156,7 +166,8 @@ class MiniFtpApp(QMainWindow):
     def load_config(self):
         """加载配置文件"""
         self.config = configparser.ConfigParser()
-        config_path = self.get_resource_path('config.ini')
+        # 始终使用当前工作目录的配置文件路径
+        config_path = os.path.join(os.getcwd(), 'config.ini')
         
         # 检查配置文件是否存在
         if os.path.exists(config_path):
@@ -169,6 +180,9 @@ class MiniFtpApp(QMainWindow):
                 # 如果UTF-8解码失败，使用默认编码再次尝试
                 self.config.read(config_path)
         else:
+            # 如果当前目录没有配置文件，记录日志
+            logger.info(f"当前目录没有配置文件，将创建新的配置文件: {config_path}")
+            # 强制设置默认配置，不读取打包资源中的配置文件
             # 如果配置文件不存在，使用默认配置
             self.config['App'] = {
                 'app_name': '迷你局域网FTP工具',
@@ -196,11 +210,8 @@ class MiniFtpApp(QMainWindow):
             
             # 创建默认配置文件
             try:
-                # 对于打包后的应用，配置文件应该保存在用户目录而不是程序目录
-                if getattr(sys, 'frozen', False):
-                    user_config_dir = os.path.join(os.path.expanduser('~'), '.mini_ftp_lan')
-                    os.makedirs(user_config_dir, exist_ok=True)
-                    config_path = os.path.join(user_config_dir, 'config.ini')
+                # 配置文件保存在当前工作目录
+                config_path = os.path.join(os.getcwd(), 'config.ini')
                 
                 with open(config_path, 'w') as configfile:
                     self.config.write(configfile)

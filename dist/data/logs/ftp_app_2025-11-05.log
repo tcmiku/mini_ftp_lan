@@ -25,3 +25,45 @@
 2025-11-05 16:16:59 - ftp_app - ERROR - 客户端处理错误 192.168.1.8: [WinError 10053] 你的主机中的软件中止了一个已建立的连接。
 2025-11-05 16:16:59 - ftp_app - INFO - 客户端断开: 192.168.1.8:51469
 2025-11-05 16:17:01 - ftp_app - INFO - Mini FTP应用程序正常退出，退出代码: 0
+2025-11-05 16:26:31 - ftp_app - INFO - Mini FTP应用程序启动
+2025-11-05 16:26:31 - ftp_app - WARNING - 无法使用UTF-8解码配置文件: D:\Projects\project\mini_ftp_lan\dist\config.ini，尝试使用默认编码
+2025-11-05 16:26:52 - ftp_app - INFO - Mini FTP应用程序正常退出，退出代码: 0
+2025-11-05 16:27:20 - ftp_app - INFO - Mini FTP应用程序启动
+2025-11-05 16:27:20 - ftp_app - WARNING - 无法使用UTF-8解码配置文件: D:\Projects\project\mini_ftp_lan\dist\config.ini，尝试使用默认编码
+2025-11-05 16:27:27 - ftp_app - INFO - Mini FTP应用程序正常退出，退出代码: 0
+2025-11-05 16:28:29 - ftp_app - INFO - Mini FTP应用程序启动
+2025-11-05 16:28:29 - ftp_app - INFO - 成功读取配置文件: D:\Projects\project\mini_ftp_lan\dist\config.ini
+2025-11-05 16:29:05 - ftp_app - INFO - Mini FTP应用程序正常退出，退出代码: 0
+2025-11-05 16:33:07 - ftp_app - INFO - Mini FTP应用程序启动
+2025-11-05 16:33:07 - ftp_app - INFO - 成功读取配置文件: D:\Projects\project\mini_ftp_lan\dist\config.ini
+2025-11-05 16:33:07 - ftp_app - CRITICAL - Mini FTP应用程序异常退出: 'MiniFtpApp' object has no attribute 'is_windows'
+2025-11-05 16:34:00 - ftp_app - INFO - Mini FTP应用程序启动
+2025-11-05 16:34:00 - ftp_app - INFO - 成功读取配置文件: D:\Projects\project\mini_ftp_lan\dist\config.ini
+2025-11-05 16:34:01 - ftp_app - CRITICAL - Mini FTP应用程序异常退出: 'MiniFtpApp' object has no attribute 'is_windows'
+2025-11-05 16:34:07 - ftp_app - INFO - Mini FTP应用程序启动
+2025-11-05 16:34:07 - ftp_app - INFO - 成功读取配置文件: D:\Projects\project\mini_ftp_lan\dist\config.ini
+2025-11-05 16:34:08 - ftp_app - CRITICAL - Mini FTP应用程序异常退出: 'MiniFtpApp' object has no attribute 'is_windows'
+2025-11-05 16:34:31 - ftp_app - INFO - Mini FTP应用程序启动
+2025-11-05 16:34:31 - ftp_app - INFO - 成功读取配置文件: D:\Projects\project\mini_ftp_lan\dist\config.ini
+2025-11-05 16:34:32 - ftp_app - CRITICAL - Mini FTP应用程序异常退出: 'MiniFtpApp' object has no attribute 'is_windows'
+2025-11-05 16:34:36 - ftp_app - INFO - Mini FTP应用程序启动
+2025-11-05 16:34:36 - ftp_app - INFO - 成功读取配置文件: D:\Projects\project\mini_ftp_lan\dist\config.ini
+2025-11-05 16:34:36 - ftp_app - CRITICAL - Mini FTP应用程序异常退出: 'MiniFtpApp' object has no attribute 'is_windows'
+2025-11-05 16:37:52 - ftp_app - INFO - Mini FTP应用程序启动
+2025-11-05 16:37:52 - ftp_app - INFO - 成功读取配置文件: D:\Projects\project\mini_ftp_lan\dist\config.ini
+2025-11-05 16:37:53 - ftp_app - CRITICAL - Mini FTP应用程序异常退出: 'MiniFtpApp' object has no attribute 'is_windows'
+2025-11-05 16:38:57 - ftp_app - INFO - Mini FTP应用程序启动
+2025-11-05 16:38:57 - ftp_app - INFO - 成功读取配置文件: D:\Projects\project\mini_ftp_lan\dist\config.ini
+2025-11-05 16:38:58 - ftp_app - ERROR - 检查防火墙状态失败: argument of type 'NoneType' is not iterable
+2025-11-05 16:40:38 - ftp_app - INFO - Mini FTP应用程序启动
+2025-11-05 16:40:39 - ftp_app - INFO - 成功读取配置文件: D:\Projects\project\mini_ftp_lan\dist\config.ini
+2025-11-05 16:40:39 - ftp_app - ERROR - 检查防火墙状态失败: argument of type 'NoneType' is not iterable
+2025-11-05 16:41:06 - ftp_app - INFO - Mini FTP应用程序正常退出，退出代码: 0
+2025-11-05 16:41:07 - ftp_app - INFO - Mini FTP应用程序正常退出，退出代码: 0
+2025-11-05 16:42:25 - ftp_app - INFO - Mini FTP应用程序启动
+2025-11-05 16:42:25 - ftp_app - INFO - 成功读取配置文件: D:\Projects\project\mini_ftp_lan\dist\config.ini
+2025-11-05 16:42:26 - ftp_app - INFO - 防火墙状态检查结果: 
+2025-11-05 16:43:03 - ftp_app - INFO - 防火墙状态检查结果: 
+2025-11-05 16:43:10 - ftp_app - INFO - 防火墙状态检查结果: 
+2025-11-05 16:43:11 - ftp_app - WARNING - 关闭防火墙失败: 
+2025-11-05 16:43:26 - ftp_app - INFO - Mini FTP应用程序正常退出，退出代码: 0

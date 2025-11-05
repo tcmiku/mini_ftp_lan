@@ -1,4 +1,4 @@
-from PyQt5.QtWidgets import QMainWindow, QTabWidget, QWidget, QVBoxLayout, QHBoxLayout, QLabel, QPushButton, QLineEdit, QFileDialog, QListWidget, QMessageBox, QSplitter, QFrame
+from PyQt5.QtWidgets import QMainWindow, QTabWidget, QWidget, QVBoxLayout, QHBoxLayout, QLabel, QPushButton, QLineEdit, QFileDialog, QListWidget, QMessageBox, QSplitter, QFrame, QCheckBox, QGroupBox, QFormLayout, QTextEdit, QScrollArea, QComboBox
 from PyQt5.QtCore import Qt, QThread, pyqtSignal, QPoint, QRectF
 from PyQt5.QtGui import QIcon, QPalette, QColor, QPainter, QBrush, QFont, QPixmap, QTransform
 import os
@@ -8,6 +8,8 @@ import ipaddress
 from concurrent.futures import ThreadPoolExecutor
 import time
 import configparser
+import subprocess
+import platform
 # 处理PyInstaller打包后的路径
 if getattr(sys, 'frozen', False):
     # 运行在打包后的环境
@@ -137,6 +139,8 @@ class MiniFtpApp(QMainWindow):
         self.server_thread = None
         self.scan_thread = None
         self.config = None
+        # 初始化防火墙状态 - 必须在init_ui之前初始化
+        self.is_windows = platform.system() == 'Windows'
         # 加载配置文件
         self.load_config()
         # 初始化UI
@@ -350,6 +354,33 @@ class MiniFtpApp(QMainWindow):
             QSplitter::handle:horizontal:hover {
                 background-color: #4a6fa5;
             }
+            QGroupBox {
+                background-color: #f8f9fa;
+                border: 1px solid #e0e0e0;
+                border-radius: 6px;
+                margin: 8px 0;
+            }
+            QGroupBox::title {
+                color: #4a6fa5;
+                font-weight: 500;
+                subcontrol-origin: margin;
+                subcontrol-position: top left;
+                padding-left: 10px;
+                padding-right: 10px;
+            }
+            QCheckBox {
+                color: #333333;
+                padding: 4px 0;
+            }
+            QComboBox {
+                padding: 6px 10px;
+                border: 1px solid #cccccc;
+                border-radius: 4px;
+                background-color: #ffffff;
+            }
+            QComboBox:focus {
+                border: 1px solid #4a6fa5;
+            }
         """)
         
         # 创建选项卡
@@ -360,13 +391,16 @@ class MiniFtpApp(QMainWindow):
         
         self.server_tab = QWidget()
         self.client_tab = QWidget()
+        self.settings_tab = QWidget()
         
         self.tabs.addTab(self.server_tab, "服务端")
         self.tabs.addTab(self.client_tab, "客户端")
+        self.tabs.addTab(self.settings_tab, "设置")
         
         # 设置选项卡布局
         self.setup_server_tab()
         self.setup_client_tab()
+        self.setup_settings_tab()
         
         self.setCentralWidget(self.tabs)
         
@@ -442,6 +476,134 @@ class MiniFtpApp(QMainWindow):
         layout.addWidget(log_label)
         layout.addWidget(self.log_list, 1)  # 占用剩余空间
         
+    def setup_settings_tab(self):
+        layout = QVBoxLayout(self.settings_tab)
+        layout.setContentsMargins(20, 20, 20, 20)
+        layout.setSpacing(15)
+        
+        # 创建滚动区域
+        scroll_area = QScrollArea()
+        scroll_area.setWidgetResizable(True)
+        scroll_widget = QWidget()
+        scroll_layout = QVBoxLayout(scroll_widget)
+        scroll_layout.setSpacing(15)
+        
+        # 防火墙设置组
+        firewall_group = QGroupBox("防火墙设置")
+        firewall_layout = QVBoxLayout(firewall_group)
+        
+        # 防火墙状态检查
+        firewall_status_layout = QHBoxLayout()
+        self.firewall_status_label = QLabel("防火墙状态: ")
+        self.firewall_status_value = QLabel("未知")
+        self.check_firewall_btn = QPushButton("检查状态")
+        self.check_firewall_btn.clicked.connect(self.check_firewall_status)
+        
+        firewall_status_layout.addWidget(self.firewall_status_label)
+        firewall_status_layout.addWidget(self.firewall_status_value)
+        firewall_status_layout.addStretch()
+        firewall_status_layout.addWidget(self.check_firewall_btn)
+        
+        # 防火墙控制
+        firewall_control_layout = QHBoxLayout()
+        self.disable_firewall_btn = QPushButton("关闭防火墙")
+        self.disable_firewall_btn.clicked.connect(self.disable_firewall)
+        self.enable_firewall_btn = QPushButton("开启防火墙")
+        self.enable_firewall_btn.clicked.connect(self.enable_firewall)
+        
+        firewall_control_layout.addWidget(self.disable_firewall_btn)
+        firewall_control_layout.addWidget(self.enable_firewall_btn)
+        
+        # 防火墙提示
+        firewall_note = QLabel("注意：修改防火墙设置可能需要管理员权限")
+        firewall_note.setStyleSheet("color: #666666; font-size: 12px;")
+        
+        firewall_layout.addLayout(firewall_status_layout)
+        firewall_layout.addLayout(firewall_control_layout)
+        firewall_layout.addWidget(firewall_note)
+        
+        # 配置文件设置组
+        config_group = QGroupBox("应用配置")
+        config_layout = QFormLayout(config_group)
+        
+        # 应用名称
+        self.app_name_edit = QLineEdit()
+        if 'App' in self.config and 'app_name' in self.config['App']:
+            self.app_name_edit.setText(self.config['App']['app_name'])
+        
+        # 调试模式
+        self.debug_checkbox = QCheckBox()
+        if 'App' in self.config and 'debug' in self.config['App']:
+            self.debug_checkbox.setChecked(self.config['App']['debug'].lower() == 'true')
+        
+        # 默认端口
+        self.default_port_edit = QLineEdit()
+        if 'FTP' in self.config and 'default_port' in self.config['FTP']:
+            self.default_port_edit.setText(self.config['FTP']['default_port'])
+        
+        # 默认用户名
+        self.default_username_edit = QLineEdit()
+        if 'FTP' in self.config and 'default_username' in self.config['FTP']:
+            self.default_username_edit.setText(self.config['FTP']['default_username'])
+        
+        # 默认密码
+        self.default_password_edit = QLineEdit()
+        self.default_password_edit.setEchoMode(QLineEdit.Password)
+        if 'FTP' in self.config and 'default_password' in self.config['FTP']:
+            self.default_password_edit.setText(self.config['FTP']['default_password'])
+        
+        # UI主题
+        self.theme_combo = QComboBox()
+        self.theme_combo.addItems(["modern", "light", "dark"])
+        if 'UI' in self.config and 'theme' in self.config['UI']:
+            theme = self.config['UI']['theme']
+            if theme in ["modern", "light", "dark"]:
+                self.theme_combo.setCurrentText(theme)
+        
+        # 显示背景
+        self.show_bg_checkbox = QCheckBox()
+        if 'UI' in self.config and 'show_background' in self.config['UI']:
+            self.show_bg_checkbox.setChecked(self.config['UI']['show_background'].lower() == 'true')
+        
+        # 背景透明度
+        self.bg_opacity_edit = QLineEdit()
+        if 'UI' in self.config and 'background_opacity' in self.config['UI']:
+            self.bg_opacity_edit.setText(self.config['UI']['background_opacity'])
+        
+        # 添加到表单布局
+        config_layout.addRow("应用名称:", self.app_name_edit)
+        config_layout.addRow("调试模式:", self.debug_checkbox)
+        config_layout.addRow("默认端口:", self.default_port_edit)
+        config_layout.addRow("默认用户名:", self.default_username_edit)
+        config_layout.addRow("默认密码:", self.default_password_edit)
+        config_layout.addRow("UI主题:", self.theme_combo)
+        config_layout.addRow("显示背景:", self.show_bg_checkbox)
+        config_layout.addRow("背景透明度 (0-1):", self.bg_opacity_edit)
+        
+        # 保存按钮
+        save_layout = QHBoxLayout()
+        self.save_config_btn = QPushButton("保存配置")
+        self.save_config_btn.clicked.connect(self.save_config)
+        self.reset_config_btn = QPushButton("重置配置")
+        self.reset_config_btn.clicked.connect(self.reset_config)
+        
+        save_layout.addWidget(self.save_config_btn)
+        save_layout.addWidget(self.reset_config_btn)
+        
+        # 添加到滚动布局
+        scroll_layout.addWidget(firewall_group)
+        scroll_layout.addWidget(config_group)
+        scroll_layout.addLayout(save_layout)
+        scroll_layout.addStretch()
+        
+        # 设置滚动区域
+        scroll_area.setWidget(scroll_widget)
+        layout.addWidget(scroll_area)
+        
+        # 初始检查防火墙状态
+        if self.is_windows:
+            self.check_firewall_status()
+    
     def setup_client_tab(self):
         layout = QVBoxLayout(self.client_tab)
         layout.setContentsMargins(20, 20, 20, 20)
@@ -938,6 +1100,210 @@ class MiniFtpApp(QMainWindow):
         self.scan_btn.setText("扫描服务器")
         self.scan_btn.setEnabled(True)
         self.scan_thread = None
+    
+    def check_firewall_status(self):
+        """检查Windows防火墙状态"""
+        if not self.is_windows:
+            self.firewall_status_value.setText("仅支持Windows系统")
+            self.firewall_status_value.setStyleSheet("color: #ff6b6b;")
+            return
+        
+        try:
+            # 使用netsh命令检查防火墙状态
+            cmd = 'netsh advfirewall show allprofiles state'
+            result = subprocess.run(cmd, shell=True, capture_output=True, text=True)
+            
+            # 确保stdout不为None
+            stdout = result.stdout if result.stdout else ''
+            
+            if 'State\t\t\t:\tON' in stdout:
+                self.firewall_status_value.setText("已开启")
+                self.firewall_status_value.setStyleSheet("color: #4ecdc4;")
+            elif 'State\t\t\t:\tOFF' in stdout:
+                self.firewall_status_value.setText("已关闭")
+                self.firewall_status_value.setStyleSheet("color: #ff6b6b;")
+            else:
+                self.firewall_status_value.setText("无法确定")
+                self.firewall_status_value.setStyleSheet("color: #ffe66d;")
+                
+            logger.info(f"防火墙状态检查结果: {stdout}")
+        except Exception as e:
+            self.firewall_status_value.setText("检查失败")
+            self.firewall_status_value.setStyleSheet("color: #ff6b6b;")
+            logger.error(f"检查防火墙状态失败: {str(e)}")
+    
+    def disable_firewall(self):
+        """关闭Windows防火墙"""
+        if not self.is_windows:
+            QMessageBox.warning(self, "提示", "仅支持Windows系统")
+            return
+        
+        try:
+            # 使用netsh命令关闭防火墙（需要管理员权限）
+            cmd = 'netsh advfirewall set allprofiles state off'
+            
+            # 显示确认对话框
+            reply = QMessageBox.question(self, '确认', '关闭防火墙可能会带来安全风险，确定要关闭吗？',
+                                        QMessageBox.Yes | QMessageBox.No, QMessageBox.No)
+            
+            if reply == QMessageBox.Yes:
+                result = subprocess.run(cmd, shell=True, capture_output=True, text=True)
+                
+                # 确保stdout和stderr不为None
+                stdout = result.stdout if result.stdout else ''
+                stderr = result.stderr if result.stderr else ''
+                
+                # 重新检查状态
+                self.check_firewall_status()
+                
+                if 'successfully' in stdout.lower():
+                    QMessageBox.information(self, "成功", "防火墙已关闭")
+                    logger.info("防火墙已关闭")
+                else:
+                    QMessageBox.warning(self, "警告", "关闭防火墙失败，可能需要管理员权限")
+                    logger.warning(f"关闭防火墙失败: {stderr}")
+        except Exception as e:
+            QMessageBox.critical(self, "错误", f"操作失败: {str(e)}")
+            logger.error(f"关闭防火墙失败: {str(e)}")
+    
+    def enable_firewall(self):
+        """开启Windows防火墙"""
+        if not self.is_windows:
+            QMessageBox.warning(self, "提示", "仅支持Windows系统")
+            return
+        
+        try:
+            # 使用netsh命令开启防火墙（需要管理员权限）
+            cmd = 'netsh advfirewall set allprofiles state on'
+            
+            reply = QMessageBox.question(self, '确认', '确定要开启防火墙吗？',
+                                        QMessageBox.Yes | QMessageBox.No, QMessageBox.Yes)
+            
+            if reply == QMessageBox.Yes:
+                result = subprocess.run(cmd, shell=True, capture_output=True, text=True)
+                
+                # 确保stdout和stderr不为None
+                stdout = result.stdout if result.stdout else ''
+                stderr = result.stderr if result.stderr else ''
+                
+                # 重新检查状态
+                self.check_firewall_status()
+                
+                if 'successfully' in stdout.lower():
+                    QMessageBox.information(self, "成功", "防火墙已开启")
+                    logger.info("防火墙已开启")
+                else:
+                    QMessageBox.warning(self, "警告", "开启防火墙失败，可能需要管理员权限")
+                    logger.warning(f"开启防火墙失败: {stderr}")
+        except Exception as e:
+            QMessageBox.critical(self, "错误", f"操作失败: {str(e)}")
+            logger.error(f"开启防火墙失败: {str(e)}")
+    
+    def save_config(self):
+        """保存配置到config.ini文件"""
+        try:
+            # 更新配置
+            if 'App' not in self.config:
+                self.config['App'] = {}
+            
+            self.config['App']['app_name'] = self.app_name_edit.text()
+            self.config['App']['debug'] = 'true' if self.debug_checkbox.isChecked() else 'false'
+            
+            if 'FTP' not in self.config:
+                self.config['FTP'] = {}
+            
+            # 验证端口号
+            try:
+                port = int(self.default_port_edit.text())
+                if port < 1 or port > 65535:
+                    raise ValueError("端口号必须在1-65535之间")
+                self.config['FTP']['default_port'] = str(port)
+            except ValueError as e:
+                QMessageBox.warning(self, "警告", f"端口号无效: {str(e)}")
+                return
+            
+            self.config['FTP']['default_username'] = self.default_username_edit.text()
+            self.config['FTP']['default_password'] = self.default_password_edit.text()
+            
+            if 'UI' not in self.config:
+                self.config['UI'] = {}
+            
+            self.config['UI']['theme'] = self.theme_combo.currentText()
+            self.config['UI']['show_background'] = 'true' if self.show_bg_checkbox.isChecked() else 'false'
+            
+            # 验证透明度
+            try:
+                opacity = float(self.bg_opacity_edit.text())
+                if opacity < 0 or opacity > 1:
+                    raise ValueError("透明度必须在0-1之间")
+                self.config['UI']['background_opacity'] = str(opacity)
+            except ValueError as e:
+                QMessageBox.warning(self, "警告", f"透明度无效: {str(e)}")
+                return
+            
+            # 保存到文件
+            config_path = os.path.join(os.getcwd(), 'config.ini')
+            with open(config_path, 'w', encoding='utf-8') as configfile:
+                self.config.write(configfile)
+            
+            # 应用新配置
+            self.apply_config()
+            
+            QMessageBox.information(self, "成功", "配置已保存")
+            logger.info(f"配置已保存到: {config_path}")
+        except Exception as e:
+            QMessageBox.critical(self, "错误", f"保存配置失败: {str(e)}")
+            logger.error(f"保存配置失败: {str(e)}")
+    
+    def reset_config(self):
+        """重置配置为默认值"""
+        reply = QMessageBox.question(self, '确认', '确定要重置所有配置为默认值吗？',
+                                    QMessageBox.Yes | QMessageBox.No, QMessageBox.No)
+        
+        if reply == QMessageBox.Yes:
+            try:
+                # 重置UI控件
+                self.app_name_edit.setText("迷你局域网FTP工具")
+                self.debug_checkbox.setChecked(False)
+                self.default_port_edit.setText("2121")
+                self.default_username_edit.setText("anonymous")
+                self.default_password_edit.setText("")
+                self.theme_combo.setCurrentText("modern")
+                self.show_bg_checkbox.setChecked(True)
+                self.bg_opacity_edit.setText("0.2")
+                
+                # 重置配置对象
+                self.config = configparser.ConfigParser()
+                self.config['App'] = {
+                    'app_name': '迷你局域网FTP工具',
+                    'version': '1.0.0',
+                    'debug': 'false'
+                }
+                self.config['UI'] = {
+                    'theme': 'modern',
+                    'background_image': 'data/images/default_background.png',
+                    'show_background': 'true',
+                    'background_opacity': '0.2'
+                }
+                self.config['FTP'] = {
+                    'default_port': '2121',
+                    'default_username': 'anonymous',
+                    'default_password': ''
+                }
+                self.config['Scan'] = {
+                    'scan_timeout': '10',
+                    'scan_threads': '10'
+                }
+                self.config['Paths'] = {
+                    'icon_path': 'data/icons/ftp_app_icon.png',
+                    'default_download_path': 'downloads'
+                }
+                
+                QMessageBox.information(self, "成功", "配置已重置，点击保存以应用更改")
+                logger.info("配置已重置为默认值")
+            except Exception as e:
+                QMessageBox.critical(self, "错误", f"重置配置失败: {str(e)}")
+                logger.error(f"重置配置失败: {str(e)}")
     
     def on_server_item_double_clicked(self, item):
         """双击服务器列表项，自动连接到选中的服务器"""

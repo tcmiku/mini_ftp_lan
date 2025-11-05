@@ -15,3 +15,13 @@
 2025-11-05 16:03:31 - ftp_app - WARNING - 无法使用UTF-8解码配置文件: D:\Projects\project\mini_ftp_lan\dist\config.ini，尝试使用默认编码
 2025-11-05 16:04:02 - ftp_app - INFO - Mini FTP应用程序正常退出，退出代码: 0
 2025-11-05 16:04:04 - ftp_app - INFO - Mini FTP应用程序正常退出，退出代码: 0
+2025-11-05 16:15:34 - ftp_app - INFO - Mini FTP应用程序启动
+2025-11-05 16:15:34 - ftp_app - WARNING - 无法使用UTF-8解码配置文件: D:\Projects\project\mini_ftp_lan\dist\config.ini，尝试使用默认编码
+2025-11-05 16:16:09 - ftp_app - INFO - Mini FTP应用程序启动
+2025-11-05 16:16:09 - ftp_app - WARNING - 无法使用UTF-8解码配置文件: D:\Projects\project\mini_ftp_lan\dist\config.ini，尝试使用默认编码
+2025-11-05 16:16:22 - ftp_app - INFO - Mini FTP应用程序正常退出，退出代码: 0
+2025-11-05 16:16:38 - ftp_app - INFO - 服务器启动成功，监听端口: 2121
+2025-11-05 16:16:51 - ftp_app - INFO - 客户端连接: 192.168.1.8:51469
+2025-11-05 16:16:59 - ftp_app - ERROR - 客户端处理错误 192.168.1.8: [WinError 10053] 你的主机中的软件中止了一个已建立的连接。
+2025-11-05 16:16:59 - ftp_app - INFO - 客户端断开: 192.168.1.8:51469
+2025-11-05 16:17:01 - ftp_app - INFO - Mini FTP应用程序正常退出，退出代码: 0

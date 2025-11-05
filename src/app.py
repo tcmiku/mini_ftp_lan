@@ -209,7 +209,8 @@ class MiniFtpApp(QMainWindow):
             }
             self.config['Paths'] = {
                 'icon_path': 'data/icons/ftp_app_icon.png',  # 修改为PNG格式
-                'default_download_path': 'downloads'
+                'default_download_path': 'downloads',
+                'default_share_dir': 'ftp_mini_file'  # 默认共享目录
             }
             
             # 创建默认配置文件
@@ -230,6 +231,12 @@ class MiniFtpApp(QMainWindow):
             # 设置窗口标题
             if 'App' in self.config and 'app_name' in self.config['App']:
                 self.setWindowTitle(self.config['App']['app_name'])
+            
+            # 设置默认共享目录
+            if hasattr(self, 'server_dir_edit') and 'Paths' in self.config and 'default_share_dir' in self.config['Paths']:
+                default_share_path = os.path.join(os.getcwd(), self.config['Paths']['default_share_dir'])
+                if os.path.exists(default_share_path):
+                    self.server_dir_edit.setText(default_share_path)
             
             # 设置应用图标
             if 'Paths' in self.config and 'icon_path' in self.config['Paths']:
@@ -426,6 +433,9 @@ class MiniFtpApp(QMainWindow):
         self.server_dir_edit.setPlaceholderText("共享目录")
         self.server_dir_edit.setMinimumHeight(30)
         
+        # 设置默认共享目录路径
+        default_share_dir = os.path.join(os.getcwd(), 'ftp_mini_file')
+        self.server_dir_edit.setText(default_share_dir)
         self.select_dir_btn = QPushButton("选择目录")
         self.select_dir_btn.setMinimumHeight(30)
         self.select_dir_btn.clicked.connect(self.select_server_directory)
@@ -1111,22 +1121,51 @@ class MiniFtpApp(QMainWindow):
         try:
             # 使用netsh命令检查防火墙状态
             cmd = 'netsh advfirewall show allprofiles state'
-            result = subprocess.run(cmd, shell=True, capture_output=True, text=True)
+            # 使用更健壮的方式执行命令，处理可能的编码问题
+            result = subprocess.run(cmd, shell=True, capture_output=True)
             
-            # 确保stdout不为None
-            stdout = result.stdout if result.stdout else ''
+            # 尝试解码输出，支持不同的编码
+            try:
+                stdout = result.stdout.decode('utf-8', errors='replace')
+            except UnicodeDecodeError:
+                # 如果utf-8解码失败，尝试使用系统默认编码
+                stdout = result.stdout.decode('mbcs', errors='replace')
             
-            if 'State\t\t\t:\tON' in stdout:
-                self.firewall_status_value.setText("已开启")
-                self.firewall_status_value.setStyleSheet("color: #4ecdc4;")
-            elif 'State\t\t\t:\tOFF' in stdout:
+            # 转换为大写以便不区分大小写匹配
+            stdout_upper = stdout.upper()
+            
+            # 使用更灵活的匹配方式，不依赖于精确的制表符格式
+            if 'STATE' in stdout_upper and 'ON' in stdout_upper:
+                # 统计开启的配置文件数量
+                on_count = stdout_upper.count('STATE.*ON')
+                if on_count > 0:
+                    self.firewall_status_value.setText("已开启")
+                    self.firewall_status_value.setStyleSheet("color: #4ecdc4;")
+                else:
+                    # 二次检查，确保我们没有误判
+                    if 'ON' in stdout_upper and 'STATE' in stdout_upper:
+                        self.firewall_status_value.setText("已开启")
+                        self.firewall_status_value.setStyleSheet("color: #4ecdc4;")
+                    else:
+                        self.firewall_status_value.setText("已关闭")
+                        self.firewall_status_value.setStyleSheet("color: #ff6b6b;")
+            elif 'STATE' in stdout_upper and 'OFF' in stdout_upper:
                 self.firewall_status_value.setText("已关闭")
                 self.firewall_status_value.setStyleSheet("color: #ff6b6b;")
             else:
-                self.firewall_status_value.setText("无法确定")
-                self.firewall_status_value.setStyleSheet("color: #ffe66d;")
+                # 如果无法识别，尝试查看返回码
+                if result.returncode == 0:
+                    self.firewall_status_value.setText("状态未知")
+                    self.firewall_status_value.setStyleSheet("color: #ffe66d;")
+                else:
+                    self.firewall_status_value.setText("命令执行失败")
+                    self.firewall_status_value.setStyleSheet("color: #ff6b6b;")
                 
-            logger.info(f"防火墙状态检查结果: {stdout}")
+            # 记录日志，但限制日志长度以避免乱码问题
+            log_output = stdout[:200] + ('...' if len(stdout) > 200 else '')
+            logger.info(f"防火墙状态检查结果: {log_output}")
+            logger.debug(f"防火墙命令返回码: {result.returncode}")
+            
         except Exception as e:
             self.firewall_status_value.setText("检查失败")
             self.firewall_status_value.setStyleSheet("color: #ff6b6b;")

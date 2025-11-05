@@ -18,3 +18,14 @@
 2025-11-05 16:26:57 - ftp_app - INFO - Mini FTP应用程序启动
 2025-11-05 16:26:57 - ftp_app - INFO - 成功读取配置文件: D:\Projects\project\mini_ftp_lan\config.ini
 2025-11-05 16:26:57 - ftp_app - CRITICAL - Mini FTP应用程序异常退出: 'MiniFtpApp' object has no attribute 'is_windows'
+2025-11-05 16:48:01 - ftp_app - INFO - Mini FTP应用程序启动
+2025-11-05 16:48:01 - ftp_app - INFO - 成功读取配置文件: D:\Projects\project\mini_ftp_lan\config.ini
+2025-11-05 16:48:01 - ftp_app - INFO - 防火墙状态检查结果: 
+2025-11-05 16:48:04 - ftp_app - INFO - Mini FTP应用程序正常退出，退出代码: 0
+2025-11-05 16:50:46 - ftp_app - INFO - Mini FTP应用程序启动
+2025-11-05 16:50:46 - ftp_app - INFO - 成功读取配置文件: D:\Projects\project\mini_ftp_lan\config.ini
+2025-11-05 16:50:47 - ftp_app - INFO - 防火墙状态检查结果: 
+2025-11-05 16:50:58 - ftp_app - INFO - 防火墙状态检查结果: 
+2025-11-05 16:51:07 - ftp_app - INFO - 防火墙状态检查结果: 
+2025-11-05 16:51:08 - ftp_app - INFO - 防火墙状态检查结果: 
+2025-11-05 16:51:17 - ftp_app - INFO - Mini FTP应用程序正常退出，退出代码: 0

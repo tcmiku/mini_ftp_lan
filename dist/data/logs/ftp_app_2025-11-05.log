@@ -67,3 +67,56 @@
 2025-11-05 16:43:10 - ftp_app - INFO - 防火墙状态检查结果: 
 2025-11-05 16:43:11 - ftp_app - WARNING - 关闭防火墙失败: 
 2025-11-05 16:43:26 - ftp_app - INFO - Mini FTP应用程序正常退出，退出代码: 0
+2025-11-05 16:43:48 - ftp_app - INFO - Mini FTP应用程序启动
+2025-11-05 16:43:48 - ftp_app - INFO - 成功读取配置文件: D:\Projects\project\mini_ftp_lan\dist\config.ini
+2025-11-05 16:43:49 - ftp_app - INFO - 防火墙状态检查结果: 
+2025-11-05 16:43:55 - ftp_app - INFO - 防火墙状态检查结果: 
+2025-11-05 16:43:56 - ftp_app - INFO - 防火墙状态检查结果: 
+2025-11-05 16:43:59 - ftp_app - INFO - 防火墙状态检查结果: 
+2025-11-05 16:44:01 - ftp_app - WARNING - 关闭防火墙失败: 
+2025-11-05 16:44:23 - ftp_app - INFO - 配置已保存到: D:\Projects\project\mini_ftp_lan\dist\config.ini
+2025-11-05 16:44:24 - ftp_app - INFO - Mini FTP应用程序正常退出，退出代码: 0
+2025-11-05 16:44:27 - ftp_app - INFO - Mini FTP应用程序启动
+2025-11-05 16:44:27 - ftp_app - INFO - 成功读取配置文件: D:\Projects\project\mini_ftp_lan\dist\config.ini
+2025-11-05 16:44:28 - ftp_app - INFO - 防火墙状态检查结果: 
+2025-11-05 16:44:33 - ftp_app - INFO - 配置已保存到: D:\Projects\project\mini_ftp_lan\dist\config.ini
+2025-11-05 16:44:48 - ftp_app - INFO - 防火墙状态检查结果: 
+2025-11-05 16:45:00 - ftp_app - INFO - Mini FTP应用程序正常退出，退出代码: 0
+2025-11-05 16:45:26 - ftp_app - INFO - Mini FTP应用程序启动
+2025-11-05 16:45:26 - ftp_app - INFO - 成功读取配置文件: D:\Projects\project\mini_ftp_lan\dist\config.ini
+2025-11-05 16:45:27 - ftp_app - INFO - 防火墙状态检查结果: 
+2025-11-05 16:47:19 - ftp_app - INFO - Mini FTP应用程序正常退出，退出代码: 0
+2025-11-05 16:49:06 - ftp_app - INFO - Mini FTP应用程序启动
+2025-11-05 16:49:06 - ftp_app - INFO - 成功读取配置文件: D:\Projects\project\mini_ftp_lan\dist\config.ini
+2025-11-05 16:49:06 - ftp_app - INFO - 防火墙状态检查结果: 
+2025-11-05 16:50:00 - ftp_app - INFO - Mini FTP应用程序正常退出，退出代码: 0
+2025-11-05 16:50:03 - ftp_app - INFO - Mini FTP应用程序启动
+2025-11-05 16:50:03 - ftp_app - INFO - 成功读取配置文件: D:\Projects\project\mini_ftp_lan\dist\config.ini
+2025-11-05 16:50:04 - ftp_app - INFO - 防火墙状态检查结果: 
+2025-11-05 16:50:38 - ftp_app - INFO - Mini FTP应用程序正常退出，退出代码: 0
+2025-11-05 16:52:10 - ftp_app - INFO - Mini FTP应用程序启动
+2025-11-05 16:52:10 - ftp_app - INFO - 成功读取配置文件: D:\Projects\project\mini_ftp_lan\dist\config.ini
+2025-11-05 16:52:10 - ftp_app - INFO - 防火墙状态检查结果: 
+2025-11-05 16:52:54 - ftp_app - INFO - Mini FTP应用程序正常退出，退出代码: 0
+2025-11-05 16:52:59 - ftp_app - INFO - Mini FTP应用程序启动
+2025-11-05 16:53:00 - ftp_app - INFO - 成功读取配置文件: D:\Projects\project\mini_ftp_lan\dist\config.ini
+2025-11-05 16:53:00 - ftp_app - INFO - 防火墙状态检查结果: 
+2025-11-05 16:53:17 - ftp_app - INFO - 服务器启动成功，监听端口: 2121
+2025-11-05 16:53:30 - ftp_app - INFO - 客户端连接: 192.168.1.199:62823
+2025-11-05 16:53:30 - ftp_app - INFO - 客户端断开: 192.168.1.199:62823
+2025-11-05 16:53:30 - ftp_app - INFO - 客户端连接: 192.168.1.199:62836
+2025-11-05 16:53:30 - ftp_app - INFO - 客户端断开: 192.168.1.199:62836
+2025-11-05 16:56:11 - ftp_app - INFO - Mini FTP应用程序正常退出，退出代码: 0
+2025-11-05 16:57:11 - ftp_app - INFO - Mini FTP应用程序启动
+2025-11-05 16:57:11 - ftp_app - INFO - 成功读取配置文件: D:\Projects\project\mini_ftp_lan\dist\config.ini
+2025-11-05 16:57:12 - ftp_app - INFO - 防火墙状态检查结果: 
+2025-11-05 16:57:22 - ftp_app - INFO - Mini FTP应用程序正常退出，退出代码: 0
+2025-11-05 16:58:33 - ftp_app - INFO - Mini FTP应用程序启动
+2025-11-05 16:58:33 - ftp_app - INFO - 成功读取配置文件: D:\Projects\project\mini_ftp_lan\dist\config.ini
+2025-11-05 16:58:33 - ftp_app - INFO - 防火墙状态检查结果: 
+域配置文件 设置: 
+----------------------------------------------------------------------
+状态                                  关闭
+
+专用配置文件 设置: 
+-----------------------------------------------------------...

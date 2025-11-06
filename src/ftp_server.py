@@ -87,9 +87,8 @@ class FtpServer(QObject):
         passive_socket = None
         
         try:
-            # 发送FTP欢迎消息
-            self.send_ftp_response(client_socket, 220, "Welcome to Mini FTP Server")
-            
+            # 不再发送FTP欢迎消息，因为我们使用的是自定义JSON协议
+            # 直接进入命令处理循环
             while self.running:
                 # 接收客户端命令
                 data = client_socket.recv(1024).decode('utf-8', errors='ignore').strip()
@@ -99,18 +98,15 @@ class FtpServer(QObject):
                 # 日志记录接收到的命令
                 logger.debug(f"来自 {client_addr} 的命令: {data}")
                 
-                # 解析命令
-                parts = data.split(' ', 1)
-                cmd = parts[0].upper()
-                arg = parts[1] if len(parts) > 1 else ''
-                
-                # 尝试区分自定义协议和标准FTP协议
+                # 只处理自定义JSON协议命令
                 if data.startswith('{') and '"type"' in data:
                     # 处理自定义JSON协议命令
                     self.handle_custom_protocol(client_socket, client_addr, data)
                 else:
-                    # 处理标准FTP命令
-                    self.handle_ftp_command(client_socket, client_addr, cmd, arg, current_dir, authenticated)
+                    # 忽略非JSON格式的命令
+                    logger.warning(f"忽略非JSON格式的命令: {data}")
+                    # 发送错误响应
+                    self.send_response(client_socket, {'success': False, 'error': '只支持JSON格式的命令'})
         
         except Exception as e:
             log_message = f"客户端处理错误 {client_addr[0]}: {str(e)}"

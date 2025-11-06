@@ -25,6 +25,58 @@ from src.ftp_server import FtpServer
 from src.ftp_client import FtpClient
 from src.logger import logger
 
+class FtpConnectionThread(QThread):
+    # 定义信号
+    connected = pyqtSignal(bool)
+    error = pyqtSignal(str)
+    
+    def __init__(self, host, port, client):
+        super().__init__()
+        self.host = host
+        self.port = port
+        self.client = client
+    
+    def run(self):
+        try:
+            logger.info(f"正在连接FTP服务器: {self.host}:{self.port}")
+            start_time = time.time()
+            result = self.client.connect()
+            elapsed_time = time.time() - start_time
+            
+            if result:
+                logger.info(f"成功连接到FTP服务器: {self.host}:{self.port} (耗时: {elapsed_time:.2f}秒)")
+            else:
+                logger.warning(f"连接FTP服务器失败: {self.host}:{self.port} (耗时: {elapsed_time:.2f}秒)")
+            
+            self.connected.emit(result)
+        except socket.timeout as e:
+            error_msg = f"连接超时: {str(e)}"
+            logger.error(f"FTP服务器连接超时: {self.host}:{self.port} - {error_msg}")
+            self.error.emit(error_msg)
+        except Exception as e:
+            error_msg = f"连接异常: {str(e)}"
+            logger.error(f"FTP服务器连接失败: {self.host}:{self.port} - {error_msg}")
+            self.error.emit(error_msg)
+
+class FtpOperationThread(QThread):
+    # 定义信号 - 修改为支持多个参数
+    completed = pyqtSignal(tuple)
+    error = pyqtSignal(str)
+    
+    def __init__(self, operation, *args, **kwargs):
+        super().__init__()
+        self.operation = operation
+        self.args = args
+        self.kwargs = kwargs
+    
+    def run(self):
+        try:
+            result = self.operation(*self.args, **self.kwargs)
+            # 将结果封装成元组发送
+            self.completed.emit((result,))
+        except Exception as e:
+            self.error.emit(str(e))
+
 class FtpScanThread(QThread):
     # 定义信号
     server_found = pyqtSignal(str, int)  # IP和端口
@@ -138,6 +190,8 @@ class MiniFtpApp(QMainWindow):
         self.client = None
         self.server_thread = None
         self.scan_thread = None
+        self.connection_thread = None
+        self.operation_thread = None
         self.config = None
         # 初始化防火墙状态 - 必须在init_ui之前初始化
         self.is_windows = platform.system() == 'Windows'
@@ -647,12 +701,19 @@ class MiniFtpApp(QMainWindow):
         self.scan_btn.setStyleSheet("QPushButton { background-color: #6f42c1; } QPushButton:hover { background-color: #805ad5; } QPushButton:pressed { background-color: #593396; }")
         self.scan_btn.clicked.connect(self.scan_ftp_servers)
         
+        # 连接状态显示
+        self.connection_status_label = QLabel("未连接")
+        self.connection_status_label.setMinimumHeight(30)
+        self.connection_status_label.setStyleSheet("QLabel { color: #dc3545; font-weight: bold; padding: 5px; background-color: #f8d7da; border-radius: 4px; }")
+        
         connect_layout.addWidget(QLabel("服务器:"))
         connect_layout.addWidget(self.host_edit)
         connect_layout.addWidget(QLabel("端口:"))
         connect_layout.addWidget(self.client_port_edit)
         connect_layout.addWidget(self.connect_btn)
         connect_layout.addWidget(self.scan_btn)
+        connect_layout.addWidget(QLabel("连接状态:"))
+        connect_layout.addWidget(self.connection_status_label)
         connect_layout.addStretch()
         
         # 扫描结果显示区域
@@ -875,6 +936,7 @@ class MiniFtpApp(QMainWindow):
     def toggle_connection(self):
         if self.client and self.client.connected:
             # 断开连接
+            logger.info(f"正在断开FTP服务器连接")
             self.client.disconnect()
             self.client = None
             self.connect_btn.setText("连接")
@@ -882,6 +944,17 @@ class MiniFtpApp(QMainWindow):
             self.remote_path_edit.clear()
             self.upload_btn.setEnabled(False)
             self.download_btn.setEnabled(False)
+            # 更新连接状态显示
+            self.connection_status_label.setText("未连接")
+            self.connection_status_label.setStyleSheet("QLabel { color: #dc3545; font-weight: bold; padding: 5px; background-color: #f8d7da; border-radius: 4px; }")
+            logger.info(f"已断开FTP服务器连接")
+            # 确保线程已经停止
+            if self.connection_thread:
+                self.connection_thread.wait()
+                self.connection_thread = None
+            if self.operation_thread:
+                self.operation_thread.wait()
+                self.operation_thread = None
         else:
             # 连接服务器
             host = self.host_edit.text()
@@ -891,42 +964,123 @@ class MiniFtpApp(QMainWindow):
                 QMessageBox.warning(self, "错误", "请输入有效的端口号")
                 return
             
-            try:
-                self.client = FtpClient(host, port)
-                if self.client.connect():
-                    self.connect_btn.setText("断开")
-                    self.remote_path_edit.setText("/")
-                    self.load_remote_files()
-                    self.upload_btn.setEnabled(True)
-                    self.download_btn.setEnabled(True)
-                else:
-                    QMessageBox.warning(self, "错误", "连接失败，请检查服务器地址和端口")
-                    self.client = None
-            except Exception as e:
-                QMessageBox.warning(self, "错误", f"连接异常: {str(e)}")
-                self.client = None
+            # 禁用连接按钮，防止重复点击
+            self.connect_btn.setEnabled(False)
+            self.connect_btn.setText("连接中...")
+            # 更新连接状态
+            self.connection_status_label.setText("连接中...")
+            self.connection_status_label.setStyleSheet("QLabel { color: #ffc107; font-weight: bold; padding: 5px; background-color: #fff3cd; border-radius: 4px; }")
+            
+            # 创建FTP客户端
+            self.client = FtpClient(host, port)
+            
+            # 创建并启动连接线程
+            self.connection_thread = FtpConnectionThread(host, port, self.client)
+            self.connection_thread.connected.connect(self.on_connection_established)
+            self.connection_thread.error.connect(self.on_connection_error)
+            self.connection_thread.finished.connect(self.on_connection_thread_finished)
+            self.connection_thread.start()
     
-    def load_remote_files(self):
+    def on_connection_established(self, success):
+        if success:
+            self.connect_btn.setText("断开")
+            self.remote_path_edit.setText("/")
+            # 更新连接状态显示
+            self.connection_status_label.setText("已连接")
+            self.connection_status_label.setStyleSheet("QLabel { color: #28a745; font-weight: bold; padding: 5px; background-color: #d4edda; border-radius: 4px; }")
+            # 在单独线程中加载远程文件列表
+            self.load_remote_files_async()
+        else:
+            error_msg = "连接失败，请检查服务器地址和端口"
+            QMessageBox.warning(self, "错误", error_msg)
+            logger.error(error_msg)
+            self.client = None
+            # 更新连接状态
+            self.connection_status_label.setText("连接失败")
+            self.connection_status_label.setStyleSheet("QLabel { color: #dc3545; font-weight: bold; padding: 5px; background-color: #f8d7da; border-radius: 4px; }")
+    
+    def on_connection_error(self, error_msg):
+        QMessageBox.warning(self, "错误", error_msg)
+        self.client = None
+        # 更新连接状态
+        self.connection_status_label.setText("连接失败")
+        self.connection_status_label.setStyleSheet("QLabel { color: #dc3545; font-weight: bold; padding: 5px; background-color: #f8d7da; border-radius: 4px; }")
+        # 添加错误信息到日志显示
+        self.add_log(f"连接错误: {error_msg}")
+    
+    def on_connection_thread_finished(self):
+        # 重新启用连接按钮
+        self.connect_btn.setEnabled(True)
+        # 如果连接成功，按钮文本已经是"断开"，否则恢复为"连接"
+        if not (self.client and self.client.connected):
+            self.connect_btn.setText("连接")
+            # 确保状态显示为未连接或失败
+            if self.connection_status_label.text() == "连接中...":
+                self.connection_status_label.setText("连接超时")
+                self.connection_status_label.setStyleSheet("QLabel { color: #dc3545; font-weight: bold; padding: 5px; background-color: #f8d7da; border-radius: 4px; }")
+    
+    def load_remote_files_async(self):
         if not self.client or not self.client.connected:
             return
         
-        try:
-            files = self.client.list_files()
-            self.remote_file_list.clear()
-            # 添加父目录
-            if self.client.get_current_directory() != "/":
-                self.remote_file_list.addItem("../")
+        # 禁用相关按钮
+        self.upload_btn.setEnabled(False)
+        self.download_btn.setEnabled(False)
+        
+        # 创建并启动操作线程
+        self.operation_thread = FtpOperationThread(self.client.list_files)
+        self.operation_thread.completed.connect(self.on_remote_files_loaded)
+        self.operation_thread.error.connect(self.on_operation_error)
+        self.operation_thread.start()
+    
+    def on_remote_files_loaded(self, files_data):
+        # 从元组中提取文件列表
+        if isinstance(files_data, tuple) and files_data:
+            files = files_data[0]
+        else:
+            files = files_data
             
+        # 清空远程文件列表
+        self.remote_file_list.clear()
+        
+        # 添加父目录项（如果不在根目录）
+        if self.client.get_current_directory() != "/":
+            self.remote_file_list.addItem("../")
+        
+        if not files:
+            # 显示空目录提示
+            self.remote_file_list.addItem("[空目录]")
+            logger.info(f"远程目录为空: {self.client.get_current_directory()}")
+        else:
+            # 记录文件数量
+            logger.info(f"成功加载远程文件列表，共 {len(files)} 个项目")
             for file_info in files:
                 if file_info["type"] == "dir":
                     self.remote_file_list.addItem(f"[目录] {file_info['name']}")
                 else:
                     self.remote_file_list.addItem(f"{file_info['name']} ({self.format_size(file_info['size'])})")
-            
-            # 更新远程路径显示
-            self.remote_path_edit.setText(self.client.get_current_directory())
-        except Exception as e:
-            QMessageBox.warning(self, "错误", f"加载远程文件失败: {str(e)}")
+        
+        # 更新远程路径显示
+        self.remote_path_edit.setText(self.client.get_current_directory())
+        
+        # 启用相关按钮
+        self.upload_btn.setEnabled(True)
+        self.download_btn.setEnabled(True)
+    
+    def on_operation_error(self, error_msg):
+        QMessageBox.warning(self, "错误", f"操作失败: {error_msg}")
+        # 如果是连接丢失，断开连接
+        if self.client and not self.client.connected:
+            self.toggle_connection()
+        else:
+            # 重新启用按钮
+            if self.client and self.client.connected:
+                self.upload_btn.setEnabled(True)
+                self.download_btn.setEnabled(True)
+    
+    def load_remote_files(self):
+        # 此方法现在仅用于兼容性，实际使用异步版本
+        self.load_remote_files_async()
     
     def upload_file(self):
         if not self.client or not self.client.connected:
@@ -952,16 +1106,28 @@ class MiniFtpApp(QMainWindow):
             QMessageBox.warning(self, "错误", "文件不存在")
             return
         
-        try:
-            # 上传文件到当前远程目录
-            remote_path = os.path.join(self.client.get_current_directory(), file_name).replace('\\', '/')
-            self.client.upload_file(local_path, remote_path)
-            
+        # 禁用相关按钮
+        self.upload_btn.setEnabled(False)
+        self.download_btn.setEnabled(False)
+        
+        # 上传文件到当前远程目录
+        remote_path = os.path.join(self.client.get_current_directory(), file_name).replace('\\', '/')
+        
+        # 创建并启动上传线程
+        self.operation_thread = FtpOperationThread(
+            self.client.upload_file, local_path, remote_path
+        )
+        self.operation_thread.completed.connect(lambda success, name=file_name: self.on_upload_completed(success, name))
+        self.operation_thread.error.connect(self.on_operation_error)
+        self.operation_thread.start()
+    
+    def on_upload_completed(self, success, file_name):
+        if success:
             # 刷新远程文件列表
-            self.load_remote_files()
+            self.load_remote_files_async()
             QMessageBox.information(self, "成功", f"文件上传成功: {file_name}")
-        except Exception as e:
-            QMessageBox.warning(self, "错误", f"文件上传失败: {str(e)}")
+        else:
+            QMessageBox.warning(self, "错误", f"文件上传失败: {file_name}")
     
     def download_file(self):
         if not self.client or not self.client.connected:
@@ -991,20 +1157,36 @@ class MiniFtpApp(QMainWindow):
         if not save_path:
             return
         
-        try:
-            # 从当前远程目录下载文件
-            remote_path = os.path.join(self.client.get_current_directory(), file_name).replace('\\', '/')
-            self.client.download_file(remote_path, save_path)
-            
+        # 禁用相关按钮
+        self.upload_btn.setEnabled(False)
+        self.download_btn.setEnabled(False)
+        
+        # 从当前远程目录下载文件
+        remote_path = os.path.join(self.client.get_current_directory(), file_name).replace('\\', '/')
+        
+        # 创建并启动下载线程
+        self.operation_thread = FtpOperationThread(
+            self.client.download_file, remote_path, save_path
+        )
+        self.operation_thread.completed.connect(lambda success, path=save_path: self.on_download_completed(success, path))
+        self.operation_thread.error.connect(self.on_operation_error)
+        self.operation_thread.start()
+    
+    def on_download_completed(self, success, save_path):
+        if success:
             # 刷新本地文件列表
             self.load_local_files()
+            file_name = os.path.basename(save_path)
             QMessageBox.information(self, "成功", f"文件下载成功: {file_name}")
-        except Exception as e:
-            QMessageBox.warning(self, "错误", f"文件下载失败: {str(e)}")
+        else:
+            file_name = os.path.basename(save_path)
+            QMessageBox.warning(self, "错误", f"文件下载失败: {file_name}")
     
     def add_log(self, message):
-        self.log_list.addItem(message)
+        self.log_list.addItem(f"{time.strftime('%H:%M:%S')} - {message}")
         self.log_list.scrollToBottom()
+        # 同时记录到日志文件
+        logger.info(message)
     
     def on_local_item_double_clicked(self, item):
         item_text = item.text()
@@ -1134,41 +1316,41 @@ class MiniFtpApp(QMainWindow):
             # 转换为大写以便不区分大小写匹配
             stdout_upper = stdout.upper()
             
-            # 使用更灵活的匹配方式，不依赖于精确的制表符格式
-            if 'STATE' in stdout_upper and 'ON' in stdout_upper:
-                # 统计开启的配置文件数量
-                on_count = stdout_upper.count('STATE.*ON')
-                if on_count > 0:
-                    self.firewall_status_value.setText("已开启")
-                    self.firewall_status_value.setStyleSheet("color: #4ecdc4;")
-                else:
-                    # 二次检查，确保我们没有误判
-                    if 'ON' in stdout_upper and 'STATE' in stdout_upper:
-                        self.firewall_status_value.setText("已开启")
-                        self.firewall_status_value.setStyleSheet("color: #4ecdc4;")
-                    else:
-                        self.firewall_status_value.setText("已关闭")
-                        self.firewall_status_value.setStyleSheet("color: #ff6b6b;")
-            elif 'STATE' in stdout_upper and 'OFF' in stdout_upper:
+            # 使用正则表达式更精确地匹配状态
+            import re
+            state_lines = re.findall(r'STATE\s*:\s*([A-Z]+)', stdout_upper)
+            
+            # 统计开启和关闭的配置文件数量
+            on_count = state_lines.count('ON')
+            off_count = state_lines.count('OFF')
+            
+            # 根据匹配结果和返回码确定防火墙状态
+            if on_count > 0 and result.returncode == 0:
+                # 如果有任何配置文件开启，显示为开启状态
+                self.firewall_status_value.setText("已开启")
+                self.firewall_status_value.setStyleSheet("color: #4ecdc4;")
+            elif off_count > 0 or 'OFF' in stdout_upper:
+                # 如果所有配置文件都关闭，显示为关闭状态
                 self.firewall_status_value.setText("已关闭")
                 self.firewall_status_value.setStyleSheet("color: #ff6b6b;")
             else:
-                # 如果无法识别，尝试查看返回码
-                if result.returncode == 0:
-                    self.firewall_status_value.setText("状态未知")
-                    self.firewall_status_value.setStyleSheet("color: #ffe66d;")
-                else:
-                    self.firewall_status_value.setText("命令执行失败")
-                    self.firewall_status_value.setStyleSheet("color: #ff6b6b;")
-                
+                # 如果无法确定状态，显示未知
+                self.firewall_status_value.setText("未知")
+                self.firewall_status_value.setStyleSheet("color: #ffd93d;")
+            
+            # 确保UI更新
+            self.firewall_status_value.repaint()
+            
             # 记录日志，但限制日志长度以避免乱码问题
             log_output = stdout[:200] + ('...' if len(stdout) > 200 else '')
+            logger.info(f"防火墙状态检查完成，开启配置文件数: {on_count}, 关闭配置文件数: {off_count}")
             logger.info(f"防火墙状态检查结果: {log_output}")
             logger.debug(f"防火墙命令返回码: {result.returncode}")
-            
         except Exception as e:
             self.firewall_status_value.setText("检查失败")
             self.firewall_status_value.setStyleSheet("color: #ff6b6b;")
+            # 确保UI更新
+            self.firewall_status_value.repaint()
             logger.error(f"检查防火墙状态失败: {str(e)}")
     
     def disable_firewall(self):

@@ -6,8 +6,9 @@ import configparser
 if getattr(sys, 'frozen', False):
     # 运行在打包后的环境
     BASE_DIR = sys._MEIPASS
-    # 添加导入路径
+    # 添加导入路径（确保包含src目录）
     sys.path.append(BASE_DIR)
+    sys.path.append(os.path.join(BASE_DIR, 'src'))
 else:
     # 运行在开发环境
     BASE_DIR = os.path.dirname(os.path.abspath(__file__))
@@ -26,8 +27,8 @@ if os.path.exists(config_path):
 
 # 导入必要的模块
 from PyQt5.QtWidgets import QApplication
-from src.logger import logger
-from src.app import MiniFtpApp
+from logger import logger
+from app import MiniFtpApp
 
 if __name__ == "__main__":
     # 根据debug配置决定是否隐藏控制台窗口

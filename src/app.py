@@ -1295,62 +1295,89 @@ class MiniFtpApp(QMainWindow):
     
     def check_firewall_status(self):
         """检查Windows防火墙状态"""
+        # 导入需要的模块
+        from PyQt5.QtWidgets import QApplication
+        
         if not self.is_windows:
             self.firewall_status_value.setText("仅支持Windows系统")
             self.firewall_status_value.setStyleSheet("color: #ff6b6b;")
+            # 确保UI更新
+            QApplication.processEvents()
             return
         
         try:
-            # 使用netsh命令检查防火墙状态
-            cmd = 'netsh advfirewall show allprofiles state'
-            # 使用更健壮的方式执行命令，处理可能的编码问题
-            result = subprocess.run(cmd, shell=True, capture_output=True)
+            # 先显示检查中的状态，给用户反馈
+            self.firewall_status_value.setText("检查中...")
+            self.firewall_status_value.setStyleSheet("color: #6c5ce7;")
+            # 立即更新UI
+            QApplication.processEvents()
             
-            # 尝试解码输出，支持不同的编码
-            try:
-                stdout = result.stdout.decode('utf-8', errors='replace')
-            except UnicodeDecodeError:
-                # 如果utf-8解码失败，尝试使用系统默认编码
-                stdout = result.stdout.decode('mbcs', errors='replace')
+            # 使用netsh命令检查防火墙状态
+            cmd = 'netsh advfirewall show allprofiles'
+            # 使用更健壮的方式执行命令，设置timeout防止命令挂起
+            result = subprocess.run(cmd, shell=True, capture_output=True, timeout=5)
+            
+            # 尝试多种编码解码输出
+            stdout = ""
+            for encoding in ['utf-8', 'mbcs', 'gbk', 'cp936']:
+                try:
+                    stdout = result.stdout.decode(encoding)
+                    break
+                except UnicodeDecodeError:
+                    continue
+            
+            # 确保至少有一个解码结果
+            if not stdout:
+                stdout = str(result.stdout)
             
             # 转换为大写以便不区分大小写匹配
             stdout_upper = stdout.upper()
             
-            # 使用正则表达式更精确地匹配状态
-            import re
-            state_lines = re.findall(r'STATE\s*:\s*([A-Z]+)', stdout_upper)
+            # 使用简单的字符串包含检查，避免正则表达式转义问题
+            is_enabled = ('STATE : ON' in stdout_upper or 'STATE:ON' in stdout_upper or '状态 : 开启' in stdout or '状态:开启' in stdout)
+            is_disabled = ('STATE : OFF' in stdout_upper or 'STATE:OFF' in stdout_upper or '状态 : 关闭' in stdout or '状态:关闭' in stdout)
             
-            # 统计开启和关闭的配置文件数量
-            on_count = state_lines.count('ON')
-            off_count = state_lines.count('OFF')
-            
-            # 根据匹配结果和返回码确定防火墙状态
-            if on_count > 0 and result.returncode == 0:
-                # 如果有任何配置文件开启，显示为开启状态
+            # 根据检查结果设置状态
+            if is_enabled:
                 self.firewall_status_value.setText("已开启")
                 self.firewall_status_value.setStyleSheet("color: #4ecdc4;")
-            elif off_count > 0 or 'OFF' in stdout_upper:
-                # 如果所有配置文件都关闭，显示为关闭状态
+            elif is_disabled:
                 self.firewall_status_value.setText("已关闭")
                 self.firewall_status_value.setStyleSheet("color: #ff6b6b;")
             else:
-                # 如果无法确定状态，显示未知
-                self.firewall_status_value.setText("未知")
-                self.firewall_status_value.setStyleSheet("color: #ffd93d;")
+                # 如果无法确定，尝试另一种检查方式
+                # 直接检查"关闭"字符串，因为之前的编码问题可能导致正则表达式匹配失败
+                if 'OFF' in stdout_upper or '关闭' in stdout_upper:
+                    self.firewall_status_value.setText("已关闭")
+                    self.firewall_status_value.setStyleSheet("color: #ff6b6b;")
+                elif 'ON' in stdout_upper or '开启' in stdout_upper:
+                    self.firewall_status_value.setText("已开启")
+                    self.firewall_status_value.setStyleSheet("color: #4ecdc4;")
+                else:
+                    self.firewall_status_value.setText("未知")
+                    self.firewall_status_value.setStyleSheet("color: #ffd93d;")
             
-            # 确保UI更新
+            # 确保UI立即更新
+            self.firewall_status_value.update()
             self.firewall_status_value.repaint()
+            QApplication.processEvents()
             
-            # 记录日志，但限制日志长度以避免乱码问题
-            log_output = stdout[:200] + ('...' if len(stdout) > 200 else '')
-            logger.info(f"防火墙状态检查完成，开启配置文件数: {on_count}, 关闭配置文件数: {off_count}")
-            logger.info(f"防火墙状态检查结果: {log_output}")
-            logger.debug(f"防火墙命令返回码: {result.returncode}")
+            # 记录日志，使用更安全的字符串处理
+            safe_output = ''.join([c if ord(c) < 128 else '.' for c in stdout[:200]])
+            status_text = self.firewall_status_value.text()
+            logger.info(f"防火墙状态检查完成: {status_text}")
+            logger.info(f"防火墙命令返回码: {result.returncode}")
+            logger.debug(f"防火墙状态检查原始输出: {safe_output}")
+        except subprocess.TimeoutExpired:
+            self.firewall_status_value.setText("检查超时")
+            self.firewall_status_value.setStyleSheet("color: #ff6b6b;")
+            QApplication.processEvents()
+            logger.error("检查防火墙状态超时")
         except Exception as e:
             self.firewall_status_value.setText("检查失败")
             self.firewall_status_value.setStyleSheet("color: #ff6b6b;")
             # 确保UI更新
-            self.firewall_status_value.repaint()
+            QApplication.processEvents()
             logger.error(f"检查防火墙状态失败: {str(e)}")
     
     def disable_firewall(self):

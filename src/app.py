@@ -1173,6 +1173,10 @@ class MiniFtpApp(QMainWindow):
         self.operation_thread.start()
     
     def on_download_completed(self, success, save_path):
+        # 无论成功与否，都重新启用按钮
+        self.upload_btn.setEnabled(True)
+        self.download_btn.setEnabled(True)
+        
         if success:
             # 刷新本地文件列表
             self.load_local_files()
